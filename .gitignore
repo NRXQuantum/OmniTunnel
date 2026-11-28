@@ -1,0 +1,9 @@
+dist/
+*.exe
+*.apk
+.omnitunnel/
+android/.gradle/
+android/app/build/
+android/local.properties
+android/app/src/main/jniLibs/
+.DS_Store

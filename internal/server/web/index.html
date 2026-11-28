@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniTunnel — Unified Tunnel Manager</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #1a2333;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container { max-width: 1040px; margin: 0 auto; padding: 20px 16px 60px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff;
+    }
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .subtitle { font-size: 0.8rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.875rem; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 18px;
+    }
+    .quick-form {
+      display: grid; grid-template-columns: 140px 1fr auto; gap: 12px; align-items: end;
+    }
+    @media (max-width: 680px) {
+      .quick-form { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    input, select {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .btn {
+      background: var(--accent); color: #fff; border: none; padding: 10px 18px;
+      border-radius: 8px; font-weight: 600; font-size: 0.92rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 6px; }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-ghost:hover { background: #232f44; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+    .adv-toggle {
+      margin-top: 12px; font-size: 0.82rem; color: var(--accent); cursor: pointer;
+      background: none; border: none; font-weight: 600;
+    }
+    .adv-grid {
+      display: none; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .adv-grid.open { display: grid; }
+    .alert {
+      margin-top: 12px; padding: 12px 14px; border-radius: 8px; font-size: 0.88rem;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a; display: none;
+    }
+    .alert.show { display: block; }
+    .alert ul { margin: 6px 0 0 18px; }
+    .tunnel-list { display: flex; flex-direction: column; gap: 12px; }
+    .tunnel-item {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+    }
+    .tunnel-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .tunnel-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 999px; letter-spacing: 0.03em;
+    }
+    .badge-online { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .badge-starting { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .badge-error { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .badge-stopped { background: rgba(139, 155, 180, 0.16); color: var(--muted); }
+    .url-row {
+      margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: var(--bg); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .url-text { font-family: var(--mono); font-size: 0.9rem; color: #60a5fa; word-break: break-all; flex: 1; }
+    .logs-box {
+      margin-top: 10px; background: #070a10; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; font-family: var(--mono); font-size: 0.78rem;
+      max-height: 220px; overflow-y: auto; display: none; color: #cbd5e1;
+    }
+    .logs-box.open { display: block; }
+    .log-line { white-space: pre-wrap; word-break: break-word; margin-bottom: 3px; }
+    .provider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .provider-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .provider-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .provider-desc { font-size: 0.82rem; color: var(--muted); }
+    .missing-list { font-size: 0.8rem; color: #fca5a5; padding-left: 16px; }
+    .auth-row { display: flex; gap: 6px; margin-top: 4px; }
+    .empty { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 0.92rem; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">OT</div>
+        <div>
+          <h1>OmniTunnel</h1>
+          <div class="subtitle">All-in-One Tunnel Manager (Cloudflare, ngrok, SSH, bore, LocalTunnel, Tailscale)</div>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tunnels', this)">Tunnels</button>
+        <button class="tab-btn" onclick="switchTab('providers', this)">Providers &amp; Auth</button>
+      </div>
+    </header>
+
+    <section id="tab-tunnels">
+      <div class="card">
+        <form id="startForm" onsubmit="startTunnel(event)">
+          <div class="quick-form">
+            <div>
+              <label for="port">Local Port</label>
+              <input id="port" type="number" min="1" max="65535" value="5000" required />
+            </div>
+            <div>
+              <label for="provider">Tunnel Provider</label>
+              <select id="provider"></select>
+            </div>
+            <button class="btn" type="submit" id="startBtn">Start Tunnel</button>
+          </div>
+          <button type="button" class="adv-toggle" onclick="toggleAdv()">+ Advanced Options (Subdomain, Protocol, SSH, Token)</button>
+          <div class="adv-grid" id="advGrid">
+            <div>
+              <label for="host">Local Host</label>
+              <input id="host" type="text" placeholder="localhost" />
+            </div>
+            <div>
+              <label for="protocol">Protocol</label>
+              <select id="protocol">
+                <option value="http">http</option>
+                <option value="https">https</option>
+                <option value="tcp">tcp</option>
+              </select>
+            </div>
+            <div>
+              <label for="subdomain">Subdomain / Domain</label>
+              <input id="subdomain" type="text" placeholder="optional" />
+            </div>
+            <div>
+              <label for="ssh_host">SSH Host (Custom SSH / bore)</label>
+              <input id="ssh_host" type="text" placeholder="user@server.com" />
+            </div>
+            <div>
+              <label for="ssh_port">Remote Port</label>
+              <input id="ssh_port" type="number" placeholder="8080" />
+            </div>
+            <div>
+              <label for="token">One-off Auth Token</label>
+              <input id="token" type="password" placeholder="optional" />
+            </div>
+          </div>
+        </form>
+        <div class="alert" id="startAlert"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:1rem; margin-bottom:12px;">Active &amp; Recent Tunnels</h2>
+        <div class="tunnel-list" id="tunnelList">
+          <div class="empty">No tunnels running yet. Enter a port above and click <b>Start Tunnel</b>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-providers" class="hidden">
+      <div class="card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+          <div>
+            <h2 style="font-size:1rem; margin-bottom:4px;">Providers, Selective Download &amp; Authentication</h2>
+            <p class="subtitle">Nothing is pre-downloaded by default. Select only the providers you want to download and use.</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn btn-sm btn-ghost" type="button" onclick="selectMissingInstallable()">Select Missing</button>
+            <button class="btn btn-sm" type="button" id="downloadSelBtn" onclick="installSelected()">Download Selected</button>
+          </div>
+        </div>
+        <div class="alert" id="installAlert" style="margin-bottom:14px;"></div>
+        <div class="provider-grid" id="providerGrid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let providers = [];
+    let tunnels = [];
+    let openLogs = new Set();
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-tunnels').classList.toggle('hidden', name !== 'tunnels');
+      document.getElementById('tab-providers').classList.toggle('hidden', name !== 'providers');
+      if (name === 'providers') loadProviders();
+    }
+
+    function toggleAdv() {
+      document.getElementById('advGrid').classList.toggle('open');
+    }
+
+    async function loadProviders() {
+      const res = await fetch('/api/providers');
+      const data = await res.json();
+      providers = data.providers || [];
+      const sel = document.getElementById('provider');
+      const cur = sel.value || data.default_provider || 'cloudflared';
+      sel.innerHTML = providers.map(d => {
+        const status = d.ready ? 'Ready' : (d.installed ? 'Needs Auth' : 'Not Installed');
+        return `<option value="${d.provider.id}">${d.provider.name} (${status})</option>`;
+      }).join('');
+      sel.value = cur;
+      renderProviders();
+    }
+
+    function renderProviders() {
+      const grid = document.getElementById('providerGrid');
+      grid.innerHTML = providers.map(d => {
+        const p = d.provider;
+        const badge = d.ready
+          ? '<span class="badge badge-online">Ready</span>'
+          : (d.installed ? '<span class="badge badge-starting">Needs Auth</span>' : '<span class="badge badge-error">Not Downloaded</span>');
+        const missingHtml = (d.missing && d.missing.length)
+          ? `<ul class="missing-list">${d.missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`
+          : '';
+        const checkboxHtml = (!d.installed && p.auto_installable)
+          ? `<label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:var(--text); font-size:0.8rem;">
+               <input type="checkbox" class="dl-check" value="${p.id}" style="width:auto;" /> Select
+             </label>`
+          : '';
+        const installBtn = (!d.installed && p.auto_installable)
+          ? `<button class="btn btn-sm" onclick="installProvider('${p.id}', this)">Download</button>`
+          : '';
+        const uninstallBtn = d.installed_locally
+          ? `<button class="btn btn-sm btn-danger" onclick="uninstallProvider('${p.id}', this)">Remove</button>`
+          : '';
+        const authInput = (p.requires_auth || p.optional_auth)
+          ? `<div class="auth-row">
+               <input type="password" id="tok-${p.id}" placeholder="${p.requires_auth ? 'Required token...' : 'Optional token...'}" />
+               <button class="btn btn-sm btn-ghost" onclick="saveToken('${p.id}')">Save</button>
+             </div>`
+          : '';
+        return `
+          <div class="provider-card">
+            <div class="provider-head">
+              <strong>${esc(p.name)}</strong>
+              <div style="display:flex; align-items:center; gap:8px;">
+                ${checkboxHtml}
+                ${badge}
+              </div>
+            </div>
+            <div class="provider-desc">${esc(p.description)}</div>
+            ${missingHtml}
+            <div class="provider-desc" style="font-size:0.76rem;">${esc(p.auth_hint || p.install_hint || '')}</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto;">
+              ${installBtn}
+              ${uninstallBtn}
+            </div>
+            ${authInput}
+          </div>`;
+      }).join('');
+    }
+
+    function selectMissingInstallable() {
+      document.querySelectorAll('.dl-check').forEach(cb => { cb.checked = true; });
+    }
+
+    async function installSelected() {
+      const ids = Array.from(document.querySelectorAll('.dl-check:checked')).map(cb => cb.value);
+      const alertBox = document.getElementById('installAlert');
+      alertBox.classList.remove('show');
+      if (!ids.length) {
+        alertBox.innerHTML = 'Select at least one provider checkbox to download.';
+        alertBox.classList.add('show');
+        return;
+      }
+      const btn = document.getElementById('downloadSelBtn');
+      btn.disabled = true;
+      btn.textContent = `Downloading (${ids.length})...`;
+      try {
+        const res = await fetch('/api/providers/install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ providers: ids })
+        });
+        const data = await res.json();
+        const failed = (data.results || []).filter(r => !r.ok);
+        if (failed.length) {
+          alertBox.innerHTML = '<strong>Some downloads failed:</strong><ul>' +
+            failed.map(f => `<li>${esc(f.provider)}: ${esc(f.error)}</li>`).join('') + '</ul>';
+          alertBox.classList.add('show');
+        }
+        await loadProviders();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Download Selected';
+      }
+    }
+
+    async function installProvider(id, btn) {
+      const oldText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Downloading...'; }
+      try {
+        const res = await fetch('/api/providers/install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: id })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Download failed');
+          return false;
+        }
+        await loadProviders();
+        return true;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldText; }
+      }
+    }
+
+    async function uninstallProvider(id, btn) {
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/providers/uninstall', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: id })
+        });
+        const data = await res.json();
+        if (!res.ok) alert(data.error || 'Remove failed');
+        await loadProviders();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function saveToken(id) {
+      const tok = document.getElementById('tok-' + id).value;
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: id, token: tok })
+      });
+      if (res.ok) {
+        document.getElementById('tok-' + id).value = '';
+        await loadProviders();
+      }
+    }
+
+    async function startTunnel(e) {
+      e.preventDefault();
+      const alertBox = document.getElementById('startAlert');
+      alertBox.classList.remove('show');
+      const payload = {
+        port: parseInt(document.getElementById('port').value, 10),
+        provider: document.getElementById('provider').value,
+        host: document.getElementById('host').value.trim(),
+        protocol: document.getElementById('protocol').value,
+        subdomain: document.getElementById('subdomain').value.trim(),
+        ssh_host: document.getElementById('ssh_host').value.trim(),
+        ssh_port: parseInt(document.getElementById('ssh_port').value, 10) || 0,
+        token: document.getElementById('token').value.trim(),
+      };
+      const res = await fetch('/api/tunnels', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        let html = `<strong>${esc(data.error || 'Failed to start tunnel')}</strong>`;
+        if (data.suggestions && data.suggestions.length) {
+          html += `<ul>${data.suggestions.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`;
+        }
+        const diag = providers.find(x => x.provider.id === payload.provider);
+        if (diag && !diag.installed && diag.provider.auto_installable) {
+          html += `<div style="margin-top:10px;"><button type="button" class="btn btn-sm" onclick="downloadAndRetry('${esc(payload.provider)}', this)">Download ${esc(diag.provider.name)} Now</button></div>`;
+        }
+        alertBox.innerHTML = html;
+        alertBox.classList.add('show');
+        return;
+      }
+      await loadTunnels();
+    }
+
+    async function downloadAndRetry(providerId, btn) {
+      const ok = await installProvider(providerId, btn);
+      if (ok) {
+        document.getElementById('startAlert').classList.remove('show');
+      }
+    }
+
+    async function loadTunnels() {
+      const res = await fetch('/api/tunnels');
+      const data = await res.json();
+      tunnels = data.tunnels || [];
+      renderTunnels();
+    }
+
+    function renderTunnels() {
+      const list = document.getElementById('tunnelList');
+      if (!tunnels.length) {
+        list.innerHTML = '<div class="empty">No tunnels running yet. Enter a port above and click <b>Start Tunnel</b>.</div>';
+        return;
+      }
+      list.innerHTML = tunnels.map(t => {
+        const badgeCls = 'badge-' + t.status;
+        const urlHtml = t.public_url
+          ? `<div class="url-row">
+               <span class="url-text">${esc(t.public_url)}</span>
+               <button class="btn btn-sm btn-ghost" onclick="copyText('${esc(t.public_url)}', this)">Copy</button>
+               <a class="btn btn-sm" href="${esc(t.public_url)}" target="_blank" rel="noopener">Open</a>
+             </div>`
+          : (t.error ? `<div class="url-row" style="color:#fca5a5;">Error: ${esc(t.error)}</div>` : '');
+        const isActive = t.status === 'online' || t.status === 'starting';
+        const stopBtn = isActive
+          ? `<button class="btn btn-sm btn-danger" onclick="stopTunnel('${t.id}')">Stop</button>`
+          : `<button class="btn btn-sm btn-ghost" onclick="deleteTunnel('${t.id}')">Remove</button>`;
+        const logOpen = openLogs.has(t.id) ? 'open' : '';
+        return `
+          <div class="tunnel-item" id="t-${t.id}">
+            <div class="tunnel-top">
+              <div class="tunnel-meta">
+                <strong>${esc(t.name)}</strong>
+                <span class="badge ${badgeCls}">${esc(t.status)}</span>
+                <span class="subtitle">${esc(t.local_addr)}</span>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm btn-ghost" onclick="toggleLogs('${t.id}')">Logs</button>
+                ${stopBtn}
+              </div>
+            </div>
+            ${urlHtml}
+            <div class="logs-box ${logOpen}" id="logs-${t.id}">Loading logs...</div>
+          </div>`;
+      }).join('');
+
+      openLogs.forEach(id => fetchLogs(id));
+    }
+
+    async function toggleLogs(id) {
+      if (openLogs.has(id)) {
+        openLogs.delete(id);
+        document.getElementById('logs-' + id)?.classList.remove('open');
+      } else {
+        openLogs.add(id);
+        document.getElementById('logs-' + id)?.classList.add('open');
+        await fetchLogs(id);
+      }
+    }
+
+    async function fetchLogs(id) {
+      const box = document.getElementById('logs-' + id);
+      if (!box) return;
+      const res = await fetch('/api/tunnels/' + id);
+      if (!res.ok) return;
+      const t = await res.json();
+      const logs = t.logs || [];
+      box.innerHTML = logs.length
+        ? logs.map(l => `<div class="log-line">[${esc(l.stream)}] ${esc(l.message)}</div>`).join('')
+        : '<div class="log-line">No logs yet.</div>';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function stopTunnel(id) {
+      await fetch(`/api/tunnels/${id}/stop`, { method: 'POST' });
+      await loadTunnels();
+    }
+
+    async function deleteTunnel(id) {
+      openLogs.delete(id);
+      await fetch(`/api/tunnels/${id}`, { method: 'DELETE' });
+      await loadTunnels();
+    }
+
+    function copyText(txt, btn) {
+      navigator.clipboard.writeText(txt);
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = old, 1200);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+
+    function connectSSE() {
+      const es = new EventSource('/api/events');
+      es.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          if (data.type === 'tunnel_update' || data.type === 'tunnel_removed') {
+            loadTunnels();
+          } else if (data.type === 'tunnel_log' && openLogs.has(data.tunnel_id)) {
+            const box = document.getElementById('logs-' + data.tunnel_id);
+            if (box && data.log) {
+              const div = document.createElement('div');
+              div.className = 'log-line';
+              div.textContent = `[${data.log.stream}] ${data.log.message}`;
+              box.appendChild(div);
+              box.scrollTop = box.scrollHeight;
+            }
+          }
+        } catch {}
+      };
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 3000);
+      };
+    }
+
+    loadProviders();
+    loadTunnels();
+    connectSSE();
+  </script>
+</body>
+</html>

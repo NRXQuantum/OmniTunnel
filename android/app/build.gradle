@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.omnitunnel.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.omnitunnel.app"
+        minSdk 24
+        // targetSdk 28 allows executing auto-installed binaries (cloudflared, ngrok, bore)
+        // stored in app private filesDir on Android 10+ devices.
+        targetSdk 28
+        versionCode 1
+        versionName System.getenv("APP_VERSION") ?: "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+}
