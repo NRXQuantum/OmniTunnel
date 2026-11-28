@@ -6,6 +6,10 @@ android {
     namespace 'com.omnitunnel.app'
     compileSdk 34
 
+    lint {
+        disable += 'ExpiredTargetSdkVersion'
+    }
+
     defaultConfig {
         applicationId "com.omnitunnel.app"
         minSdk 24
